@@ -6,7 +6,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
 [![scikit--learn](https://img.shields.io/badge/scikit--learn-1.8-F7931E?style=flat&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-3.4-006400?style=flat)](https://xgboost.readthedocs.io/)
+[![XGBoost](https://img.shields.io/badge/XGBoost-3.1.3-006400?style=flat)](https://xgboost.readthedocs.io/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io/)
 
 **Predicting which customers are about to churn — and why — using the IBM Telco Customer Churn dataset.**
@@ -46,7 +46,7 @@ This project builds a complete, production-style machine learning pipeline that:
 | Precision (Churn class) | 0.55 |
 | Recall (Churn class) | 0.74 |
 | F1-score (Churn class) | 0.63 |
-| Best CV ROC-AUC (5-fold) | 0.840 |
+| Best CV ROC-AUC (5-fold) | 0.8467 |
 
 The model correctly flags **74% of customers who actually churn** (276 of 374) — the metric that matters most for a retention team, since a missed churner is a lost customer while a false alarm just costs an unnecessary outreach email.
 
@@ -129,16 +129,6 @@ Two models were trained inside an imbalanced-learn pipeline (`preprocessing → 
 
 The best-performing baseline (XGBoost) was then tuned with **`GridSearchCV`** over a 54-combination grid (`n_estimators`, `max_depth`, `learning_rate`, `subsample`), using stratified 5-fold cross-validation optimizing for ROC-AUC:
 
-```python
-param_grid = {
-    'classifier__n_estimators': [100, 200, 300],
-    'classifier__max_depth': [3, 5, 7],
-    'classifier__learning_rate': [0.01, 0.1, 0.2],
-    'classifier__subsample': [0.8, 1.0]
-}
-# Best params: n_estimators=300, max_depth=5, learning_rate=0.01, subsample=1.0
-# Best CV ROC-AUC: 0.840
-```
 
 <table>
 <tr>
@@ -151,7 +141,6 @@ param_grid = {
   <img src="images/08_precision_recall_curve.png" alt="Precision-recall curve" width="60%">
 </p>
 
-**Reading the confusion matrix** (808 / 227 / 98 / 276): of 374 customers who actually churned, the model catches **277 (74%)** — at the cost of 229 false alarms among 1,035 loyal customers. That trade-off is tunable: shifting the classification threshold moves the model along the precision-recall curve above, so a retention team can dial recall up or down depending on the cost of a missed churner vs. an unnecessary retention offer.
 
 ---
 
@@ -163,16 +152,7 @@ The trained pipeline is saved as a single artifact (`churn_model_pipeline.pkl`) 
   <img src="images/09_app_interface_mockup.png" alt="Streamlit app interface" width="80%">
 </p>
 
-```python
-def predict_churn(customer: dict, model_path="churn_model_pipeline.pkl") -> dict:
-    model = joblib.load(model_path)
-    input_df = pd.DataFrame([customer])
-    input_df["AvgChargePerMonth"] = input_df["TotalCharges"] / (input_df["tenure"] + 1)
-    proba = model.predict_proba(input_df)[0, 1]
-    pred = model.predict(input_df)[0]
-    return {"churn_prediction": "Yes" if pred == 1 else "No",
-            "churn_probability": round(float(proba), 4)}
-```
+
 
 ## 🛠 Getting Started
 
@@ -248,3 +228,8 @@ Ranked by the strength of the drivers the model surfaced:
 **[Chandan Kumar]**
 📧 ck897476@gmail.com · 🔗 [LinkedIn](https://www.linkedin.com/in/chandangupta97) · 💻 [GitHub](https://github.com/mrchandangupta)
 
+
+
+## Repaired model and reproducibility
+
+Use Python 3.12, install `requirements.txt`, then run `python -m streamlit run app.py`. To regenerate the model, run `python train_model.py` using the original notebook-selected hyperparameters. The script validates serialization and evaluates the held-out set; see `retrained_metrics.json`. The notebook retains historical training outputs, except the updated export cells. The repaired model was tested on 1,409 held-out rows and through the app prediction function; the Streamlit browser UI was not executed in the repair environment.

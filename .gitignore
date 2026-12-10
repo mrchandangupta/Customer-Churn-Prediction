@@ -6,3 +6,7 @@ venv/
 .DS_Store
 *.log
 .streamlit/
+churn_model_pipeline_old.pkl
+churn_model_pipeline.tmp
+.venv/
+.env

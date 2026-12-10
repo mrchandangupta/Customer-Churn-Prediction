@@ -1,8 +1,10 @@
+from pathlib import Path
+import pickle
 import joblib
 import pandas as pd
 import streamlit as st
 
-MODEL_PATH = "churn_model_pipeline.pkl"
+MODEL_PATH = Path(__file__).resolve().parent / "churn_model_pipeline.pkl"
 
 st.set_page_config(page_title="Customer Churn Predictor", page_icon="📉", layout="centered")
 
@@ -32,7 +34,10 @@ st.write(
 try:
     model = load_model()
 except FileNotFoundError:
-    st.error( f"Could not find {MODEL_PATH}")
+    st.error(f"Could not find {MODEL_PATH}. Run python train_model.py first.")
+    st.stop()
+except (MemoryError, EOFError, pickle.UnpicklingError, ValueError, OSError) as exc:
+    st.error(f"Model could not be loaded ({type(exc).__name__}). Run python train_model.py and restart the app.")
     st.stop()
 
 with st.form("customer_form"):
